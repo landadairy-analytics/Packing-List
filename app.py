@@ -397,7 +397,8 @@ def _num(x: float) -> str:
 
 
 def _kg2(x: float) -> str:
-    return f"{x:.2f}".replace(".", ",")
+    """Ακέραια κιλά (στρογγυλοποίηση στο πλησιέστερο) σε μορφή 3.014,00"""
+    return f"{int(x + 0.5):,}".replace(",", ".") + ",00"
 
 
 # ---------------------------------------------------------------- PDF
@@ -686,8 +687,8 @@ def packing_tab():
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Παλέτες", t["pallets"])
     m2.metric("Κιβώτια", t["cartons"])
-    m3.metric("Καθαρό βάρος (kg)", fmt_kg(t["net"]))
-    m4.metric("Μικτό βάρος (kg)", fmt_kg(t["gross"]))
+    m3.metric("Καθαρό βάρος (kg)", _kg2(t["net"]))
+    m4.metric("Μικτό βάρος (kg)", _kg2(t["gross"]))
     st.caption(f"Μικτό = καθαρό {t['net']:.2f} + κουτιά {t['boxes_kg']:.2f} + παλέτες {t['pallets_kg']:.2f} (kg)")
 
     for pr in problems:
