@@ -287,7 +287,7 @@ def _layout(doc, pallet_no, customer, lots, total, lay):
 
 def build_docx(customer: str, pallets: list, date_fmt: str = "%d.%m.%Y") -> bytes:
     """
-    pallets: [ {"lots": [ {"product": str, "prod": date, "cartons": int, "kg": float,
+    pallets: [ {"no": αριθμός παλέτας (προαιρετικό, αλλιώς 1,2,3...), "lots": [ {"product": str, "prod": date, "cartons": int, "kg": float,
                            "shelf_life_months": int (προαιρετικό, default 12)} ]} ]
     Επιστρέφει τα bytes του .docx. Κάθε LOT = ξεχωριστός πίνακας, κάθε παλέτα = 1 σελίδα.
     """
@@ -311,7 +311,7 @@ def build_docx(customer: str, pallets: list, date_fmt: str = "%d.%m.%Y") -> byte
             })
         total = sum(l["kg"] for l in lots)
         n_before = len(doc.element.body) - 1      # χωρίς το sectPr
-        _layout(doc, idx, customer, lots, total, layout_for(lots))
+        _layout(doc, pal.get("no", idx), customer, lots, total, layout_for(lots))   # αριθμός παλέτας όπως τον έγραψε ο χρήστης
         if idx > 1:   # νέα σελίδα με το «PALLET Νο X», χωρίς κενή παράγραφο που μπορεί να γεμίσει σελίδα
             from docx.text.paragraph import Paragraph
             Paragraph(doc.element.body[n_before], doc).paragraph_format.page_break_before = True
@@ -617,7 +617,7 @@ def labels_tab():
             merged[key] = dict(product=r["Προϊόν"], prod=r["Ημ. παραγωγής"],
                                cartons=int(r["Κιβώτια"]), kg=float(r["Κιλά"]))   # λήξη = παραγωγή + 12 μήνες
         lots = list(merged.values())
-        pallets.append(dict(lots=lots))
+        pallets.append(dict(no=int(no), lots=lots))
         lay = layout_for(lots)
         summary.append({"Παλέτα": str(int(no)), "LOT": len(lots), "Κιβώτια": sum(l["cartons"] for l in lots),
                         "Καθαρό βάρος (kg)": round(sum(l["kg"] for l in lots), 2),
