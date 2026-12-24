@@ -88,6 +88,10 @@ PRODUCTS = [
 COMPANY = "LA DAIRY M IKE"          # επωνυμία στην κορυφή του Packing List
 PALLET_KG_DEFAULT = 25.0            # βάρος κάθε παλέτας (kg)
 
+# Στο Packing List, μετά τα 8 ψηφία του LOT μπαίνει ένα ψηφίο ανάλογα με το προϊόν.
+# (αν το όνομα του προϊόντος περιέχει τη λέξη αριστερά, μπαίνει το ψηφίο δεξιά)
+LOT_SUFFIX_RULES = [("GRILICIOUS", "4"), ("GRILL CHEESE", "2"), ("DELICATESSEN", "2"), ("ΤΥΡΙ ΦΛΑΟΥΝΑΣ", "2")]
+
 
 
 # =====================================================================
@@ -326,6 +330,20 @@ def build_docx(customer: str, pallets: list, date_fmt: str = "%d.%m.%Y") -> byte
 # =====================================================================
 #  PACKING LIST (ανάγνωση Word + PDF)
 # =====================================================================
+def lot_suffix(product: str):
+    p = str(product).upper()
+    for key, sfx in LOT_SUFFIX_RULES:
+        if key in p:
+            return sfx
+    return None
+
+
+def packing_lot(product: str, lot: str) -> str:
+    """LOT όπως γράφεται στο Packing List: 8 ψηφία, κενό και ψηφίο προϊόντος, π.χ. «07122026 2»."""
+    sfx = lot_suffix(product)
+    return f"{lot} {sfx}" if sfx and len(lot) == 8 and lot.isdigit() else lot
+
+
 def _to_date(text: str) -> date:
     m = re.search(r"(\d{1,2})[./](\d{1,2})[./](\d{4})", text)
     if not m:
@@ -464,7 +482,7 @@ def build_packing_pdf(delivery_note: str, doc_date: date, pallets: list, pallet_
         c.setFont("LS", 9)
         c.drawString(LM, H - 30, f"PACKING LIST  {delivery_note}  {doc_date:%d/%m/%Y}")
 
-    cols = [210, 52, 58, 52, 60, 67]
+    cols = [205, 46, 54, 46, 76, 72]
     cols = [w * CW / sum(cols) for w in cols]
     gray, grid = colors.Color(0.9, 0.9, 0.9), colors.black
     total_tbl = Table([["TOTAL", _num(tot["net"]), str(tot["cartons"]), str(tot["pallets"]), "", ""]],
@@ -477,14 +495,15 @@ def build_packing_pdf(delivery_note: str, doc_date: date, pallets: list, pallet_
     data = [["DESCRIPTION OF PRODUCTS", "QTY", "Cartons", "Pallet", "LOT", "Expiry Date"]]
     for p in sorted(pallets, key=lambda x: x["no"]):
         for l in p["lots"]:
-            data.append([l["product"], _num(l["kg"]), str(l["cartons"]), str(p["no"]), l["lot"],
+            data.append([l["product"], _num(l["kg"]), str(l["cartons"]), str(p["no"]), packing_lot(l["product"], l["lot"]),
                          f"{l['exp'].day}/{l['exp'].month}/{l['exp'].year}"])
     items = Table(data, colWidths=cols, rowHeights=[26] * len(data), repeatRows=1)
     items.setStyle(TableStyle([
         ("FONT", (0, 0), (-1, 0), "LS-B", 11), ("BACKGROUND", (0, 0), (-1, 0), gray),
         ("FONT", (0, 1), (-1, -1), "LS", 10.5), ("ALIGN", (1, 0), (-1, -1), "CENTER"),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("GRID", (0, 0), (-1, -1), 0.8, grid),
-        ("LEFTPADDING", (0, 0), (0, -1), 4)]))
+        ("LEFTPADDING", (0, 0), (0, -1), 4),
+        ("LEFTPADDING", (1, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3)]))
 
     buf = BytesIO()
     doc = BaseDocTemplate(buf, pagesize=A4, leftMargin=LM, rightMargin=LM, topMargin=36, bottomMargin=36,
@@ -653,7 +672,7 @@ def packing_tab():
                                   help="Ισχύει για όσα LOT έχεις αφήσει κενό το βάρος κουτιού στον πίνακα.")
 
     base = pd.DataFrame([
-        {"Παλέτα": p["no"], "Προϊόν": l["product"], "LOT": l["lot"], "Κιλά": l["kg"],
+        {"Παλέτα": p["no"], "Προϊόν": l["product"], "LOT": packing_lot(l["product"], l["lot"]), "Κιλά": l["kg"],
          "Κιβώτια": l["cartons"], "Βάρος κουτιού (g)": None}
         for p in pallets for l in p["lots"]])
     base["Βάρος κουτιού (g)"] = base["Βάρος κουτιού (g)"].astype("float64")
@@ -691,6 +710,10 @@ def packing_tab():
     m4.metric("Μικτό βάρος (kg)", _kg2(t["gross"]))
     st.caption(f"Μικτό = καθαρό {t['net']:.2f} + κουτιά {t['boxes_kg']:.2f} + παλέτες {t['pallets_kg']:.2f} (kg)")
 
+    no_rule = sorted({l["product"] for p in pallets for l in p["lots"] if lot_suffix(l["product"]) is None})
+    if no_rule:
+        st.warning("Δεν υπάρχει κανόνας για το ψηφίο του LOT στα προϊόντα: " + ", ".join(no_rule)
+                   + ". Το LOT τους γράφεται με τα 8 ψηφία μόνο.")
     for pr in problems:
         st.warning(pr)
     if problems:
