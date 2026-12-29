@@ -29,6 +29,7 @@ from docx.text.paragraph import Paragraph
 # =====================================================================
 CUSTOMERS = [
     "AGORA GREEK DELICACIES LTD",
+    "AEGEAN FOODS",
     "BIONATURAL",
     "Dairy Kompany Ltd",
     "DELICACY FOOD LIMITED",
