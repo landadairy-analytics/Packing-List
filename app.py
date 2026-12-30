@@ -30,12 +30,16 @@ from docx.text.paragraph import Paragraph
 CUSTOMERS = [
     "AGORA GREEK DELICACIES LTD",
     "AEGEAN FOODS",
+    "ATHIENITIS SLICES",
     "BIONATURAL",
+    "ΓΑΛΑΚΤΟΚΟΜΙΚΑ ΠΡΟΙΟΝΤΑ Γ.Α.Χ",
+    "ΓΡΗΓΟΡΙΟΥ Β.Ε. ΛΤΔ",
     "Dairy Kompany Ltd",
     "DELICACY FOOD LIMITED",
     "FOOD POINT",
     "Food Republic Services Limited",
     "GYROS CITY WHOLESALERS",
+    "ΚΑΝΤΙΛΑΦΤΗΣ",
     "KIRKEBY",
     "MA.GEO LTD",
     "MAGIC TASTE",
@@ -44,10 +48,7 @@ CUSTOMERS = [
     "STAPLE FOOD",
     "THEOS BLOCK",
     "ZANFISH BLOCK",
-    "ATHIENITIS SLICES",
-    "ΓΡΗΓΟΡΙΟΥ Β.Ε. ΛΤΔ",
-    "ZYMA",
-    "ΓΑΛΑΚΤΟΚΟΜΙΚΑ ΠΡΟΙΟΝΤΑ Γ.Α.Χ",
+    "ZYMA",  
 ]
 
 PRODUCTS = [
